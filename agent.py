@@ -11,7 +11,19 @@ def get_invoices(email):
     rows = db.execute("SELECT * FROM invoices WHERE customer = ?", (email,)).fetchall()
     db.close()
     return [dict(r) for r in rows]
+from datetime import date
 
+TODAY = date(2026, 12, 31)   # fixed to match the demo data
+
+def can_refund(invoice_id, invoices):
+    inv = next((i for i in invoices if i["id"] == invoice_id), None)
+    if not inv:
+        return False
+    same = ("plan", "amount", "paid_on")
+    duplicate = any(o["id"] < inv["id"] and all(o[k] == inv[k] for k in same)
+                    for o in invoices)
+    age = (TODAY - date.fromisoformat(inv["paid_on"])).days
+    return duplicate or (inv["plan"] == "annual" and 0 <= age <= 14)
 def tool(name, description, props):
     return {"type": "function", "function": {
         "name": name, "description": description,
@@ -49,9 +61,8 @@ def investigate(email, complaint):
                 args = json.loads(call.function.arguments or "{}")
                 print("  [tool]", name, args)
                 if name == "propose_action":
-                    owned = [i["id"] for i in get_invoices(email)]
-                    if args["action"] == "refund" and args["invoice_id"] not in owned:
-                        result = {"error": "That invoice is not this customer's."}
+                    if args["action"] == "refund" and not can_refund(args["invoice_id"], get_invoices(email)):
+                        result = {"error": "This invoice does not qualify for a refund. Recheck the invoices and policy."}
                     else:
                         return args
                 elif name == "get_invoices":
