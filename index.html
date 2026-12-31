@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>OpsPilot</title>
+<h1>OpsPilot</h1>
+<p><input id="key" type="password" placeholder="Approver key"></p>
+<p><input id="email" value="ravi@example.com">
+<input id="text" size="40" value="I was charged twice this month">
+<button onclick="investigate()">Investigate</button>
+<button onclick="load()">Refresh</button></p>
+<p id="msg"></p>
+<ul id="list"></ul>
+<script>
+async function api(url, body) {
+  const r = await fetch(url, {method: body ? "POST" : "GET",
+    headers: {"Content-Type": "application/json", "x-key": key.value},
+    body: body && JSON.stringify(body)});
+  const d = await r.json();
+  if (!r.ok) { msg.textContent = d.detail; throw new Error(d.detail); }
+  return d;
+}
+async function load() {
+
+  const rows = await api("/proposals");
+    msg.textContent = rows.length ? rows.length + " pending" : "No pending proposals";
+  list.replaceChildren(...rows.map(([id, action, invoice, reason]) => {
+    const li = document.createElement("li");
+    li.textContent = `${action} (invoice ${invoice}): ${reason} `;
+    for (const approve of [true, false]) {
+      const b = document.createElement("button");
+      b.textContent = approve ? "Approve" : "Reject";
+      b.onclick = async () => {
+        msg.textContent = (await api("/proposals/" + id, {approve})).result;
+        load();
+      };
+      li.append(b);
+    }
+    return li;
+  }));
+}
+async function investigate() {
+  msg.textContent = "Investigating…";
+  await api("/investigate", {email: email.value, complaint: text.value});
+  msg.textContent = "Done";
+  load();
+}
+</script>

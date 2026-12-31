@@ -2,3 +2,6 @@ openai
 python-dotenv
 pytest
 mcp>=2,<3
+
+fastapi
+uvicorn
