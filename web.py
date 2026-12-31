@@ -28,9 +28,10 @@ def investigate_route(c: Complaint, x_key: str = Header("")):
     check(x_key)
     try:
         proposal, stats = run_traced(c.email, c.complaint[:1000])
-    except OpenAIError:
-        raise HTTPException(503, "The AI service is busy. Try again later.")
-    save(connect(), proposal)
+    except OpenAIError as e:
+        print("AI error:", type(e).__name__, e)
+        raise HTTPException(503, "The AI service is unavailable. Try again later.")
+        save(connect(), proposal)
     return {"proposal": proposal, "stats": stats}
 
 @app.get("/proposals")
