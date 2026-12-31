@@ -65,4 +65,6 @@ def investigate(email, complaint):
     return {"action": "escalate", "invoice_id": 0, "reason": "Could not decide."}
 
 if __name__ == "__main__":
-    print(investigate(sys.argv[1], sys.argv[2]))
+    from approvals import connect, save
+    proposal = investigate(sys.argv[1], sys.argv[2])
+    print("Saved proposal", save(connect(), proposal), proposal)
