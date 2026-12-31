@@ -50,7 +50,7 @@ def investigate(email, complaint, stats=None):
                 {"role": "user", "content": complaint}]
     for _ in range(6):
         response = client.chat.completions.create(
-            model="openai/gpt-oss-120b", messages=messages, tools=TOOLS)
+            model=os.getenv("LLM_MODEL", "openai/gpt-oss-120b"), messages=messages, tools=TOOLS)
         stats["llm_calls"] = stats.get("llm_calls", 0) + 1
         stats["tokens"] = stats.get("tokens", 0) + response.usage.total_tokens
         msg = response.choices[0].message
